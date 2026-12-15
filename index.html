@@ -6,6 +6,7 @@
 <title>BomontiNEWS Yönetim</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 /* Layout: two-pane desk — record list on the left, editor on the right; stacks on phones */
 :root{
@@ -66,7 +67,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .btn.danger{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
 .btn:disabled{opacity:.5;cursor:default}
 .confirm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);font-size:14px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px)}
+.toast{position:fixed;z-index:1200;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px)}
 .gate{max-width:520px;margin:60px auto;text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center}
 .gate h1{font:800 32px/1.1 var(--display);margin:0;text-wrap:balance}
 .gate p{color:var(--muted);margin:0}
@@ -76,21 +77,131 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .check{flex-direction:row;align-items:flex-start;gap:10px;font-weight:600}
 .check input{width:20px;height:20px;margin-top:2px;flex:none;accent-color:var(--accent)}
 #apple-sign-in-button,#apple-sign-out-button{min-height:32px}
+/* Sayfalar */
+.tabs{display:flex;gap:4px;margin:0 0 20px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;width:fit-content;max-width:100%}
+.tabs button{font:600 15px var(--body);padding:8px 18px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+/* Mekanlar: solda liste, sağda harita ve altında seçili mekan */
+.wrap.wide{max-width:1480px}
+.vgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;align-items:start}
+.vside{position:sticky;top:16px;display:flex;flex-direction:column;max-height:calc(100vh - 32px);overflow:hidden}
+.vtools{padding:14px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line)}
+.vtools .chip{padding:5px 10px}
+.vtools .chip span{opacity:.65;font-variant-numeric:tabular-nums}
+.vcount{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:600}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+#vRows{overflow-y:auto;min-height:120px}
+.vrow{display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;align-items:start;width:100%;padding:11px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.vrow:hover,.vrow[aria-current="true"]{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--warn)}
+.dot.ok{background:var(--ok)}.dot.off{background:var(--muted)}
+.vmain{overflow:hidden}
+#vMap{height:min(56vh,560px);min-height:320px;background:var(--line);z-index:0}
+#vMap .leaflet-control-layers{color:#222;font:500 13px var(--body)}
+#vMap .leaflet-control-layers label{display:block;margin:0;font:inherit;color:inherit}
+#vMap .leaflet-control-layers label>span{display:flex;align-items:center;gap:6px;padding:2px 0}
+#vMap .leaflet-control-layers input{width:auto;margin:0;padding:0}
+.mdot{display:block;width:18px;height:18px;border-radius:50%;border:3px solid #fff;background:#d98200;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.mdot.ok{background:#2e7d4f}.mdot.off{background:#7b8794}
+.mpin{display:block;width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e63946;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:grab}
+.mpin::after{content:"";position:absolute;left:9px;top:9px;width:10px;height:10px;border-radius:50%;background:#fff}
+.vhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vhead h2{overflow-wrap:anywhere}
+.links{display:flex;gap:16px;flex-wrap:wrap;font-size:14px}
+.links a{color:var(--teal);font-weight:600}
+.coord{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+.checks{display:flex;gap:20px;flex-wrap:wrap}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.spacer{flex:1}
+@media (max-width:860px){
+  .vgrid{grid-template-columns:minmax(0,1fr)}
+  .vmain{order:-1}.vside{position:static;max-height:none}#vRows{max-height:60vh}
+  #vMap{height:46vh}
+  .two{grid-template-columns:minmax(0,1fr)}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">BOMONTİ<b>NEWS</b><small>Etkinlik &amp; duyuru yönetimi</small></div>
+    <div class="brand">BOMONTİ<b>NEWS</b><small>Yönetim paneli</small></div>
     <div class="auth"><span id="who"></span><div id="apple-sign-out-button"></div></div>
   </header>
 
   <section class="gate" id="gate">
     <h1>Panele Apple hesabınla gir</h1>
-    <p>Buradan eklediğin, düzenlediğin ya da sildiğin her etkinlik ve duyuru BomontiNEWS uygulamasında anında görünür.</p>
+    <p>Buradan eklediğin, düzenlediğin ya da kaldırdığın etkinlik, duyuru ve mekanlar BomontiNEWS uygulamasına yansır.</p>
     <div id="apple-sign-in-button"></div>
     <p class="config" id="configMsg" hidden></p>
   </section>
+
+  <nav class="tabs" id="tabs" role="tablist" hidden>
+    <button type="button" role="tab" id="tabPosts" aria-selected="true">Etkinlik ve duyurular</button>
+    <button type="button" role="tab" id="tabVenues" aria-selected="false">Mekanlar</button>
+  </nav>
+
+  <main class="vgrid" id="venuesPage" hidden>
+    <section class="panel vside" aria-label="Mekan listesi">
+      <div class="vtools">
+        <div class="vcount"><span id="vProgress"></span><button class="btn primary" type="button" id="vNew">Mekan ekle</button></div>
+        <div class="bar"><i id="vBar"></i></div>
+        <input id="vSearch" type="search" placeholder="Mekan ya da adres ara" aria-label="Mekan ya da adres ara">
+        <select id="vCatFilter" aria-label="Kategoriye göre süz"><option value="">Bütün kategoriler</option></select>
+        <div class="actions" id="vFilters" style="gap:6px"></div>
+      </div>
+      <div id="vRows"></div>
+    </section>
+
+    <section class="panel vmain" aria-label="Harita ve mekan bilgileri">
+      <div id="vMap"></div>
+      <div class="empty" id="vEmpty">Listeden ya da haritadan bir mekan seç. Pini sürükleyerek ya da haritaya dokunarak yerini düzeltebilirsin.</div>
+      <form id="vForm" novalidate hidden>
+        <div class="vhead"><h2 id="vTitle"></h2><span class="tag" id="vState"></span></div>
+        <div class="links"><a id="vGoogle" target="_blank" rel="noopener">Google'da mekanı ara</a><a id="vGoogleHere" target="_blank" rel="noopener">Pinin yerini Google'da aç</a></div>
+        <div class="actions">
+          <button class="btn ok" type="button" id="vApprove">Konumu onayla</button>
+          <button class="btn" type="button" id="vSave">Değişiklikleri kaydet</button>
+          <button class="btn" type="button" id="vUndo" hidden>Geri al</button>
+          <button class="btn" type="button" id="vCancelNew" hidden>Vazgeç</button>
+          <button class="btn" type="button" id="vRestore" hidden>Uygulamaya geri ekle</button>
+          <span class="spacer"></span>
+          <button class="btn danger" type="button" id="vRemove">Mekanı kaldır</button>
+        </div>
+        <label class="check"><input id="vAuto" type="checkbox" checked><span>Onaylayınca en yakın bekleyen mekana geç</span></label>
+        <div class="confirm" id="vUnsaved" hidden>
+          <span>Bu mekanda kaydedilmemiş değişiklik var.</span>
+          <button class="btn" type="button" id="vStay">Burada kal</button>
+          <button class="btn danger" type="button" id="vDiscard">Kaydetmeden geç</button>
+        </div>
+        <div class="confirm" id="vConfirm" hidden>
+          <span id="vConfirmText"></span>
+          <button class="btn danger" type="button" id="vConfirmYes">Evet, kaldır</button>
+          <button class="btn" type="button" id="vConfirmNo">Vazgeç</button>
+        </div>
+        <div class="two">
+          <label>Mekan adı<input id="vName" maxlength="120"></label>
+          <label>Kategori<select id="vCat"></select></label>
+        </div>
+        <div class="coord">
+          <label>Adres<input id="vAddress" maxlength="200"></label>
+          <button class="btn" type="button" id="vGeocode">Adresten bul</button>
+        </div>
+        <label>Konum <span class="hint">koordinat ya da Google Haritalar bağlantısı yapıştırabilirsin</span><input id="vCoord" autocomplete="off"></label>
+        <div class="two">
+          <label>Çalışma saatleri <span class="hint">boşsa "işletmeyi arayın" yazar</span><input id="vHours" maxlength="200"></label>
+          <label>Telefon <span class="hint">isteğe bağlı</span><input id="vPhone" maxlength="40"></label>
+        </div>
+        <label>Açıklama<textarea id="vInfo" style="min-height:90px"></textarea></label>
+        <label>Etiketler <span class="hint">virgülle ayır</span><input id="vTags"></label>
+        <div class="checks">
+          <label class="check"><input id="vFeatured" type="checkbox"><span>Öne çıkan</span></label>
+          <label class="check"><input id="vAlcohol" type="checkbox"><span>Alkol servisi var</span></label>
+          <label class="check"><input id="vPet" type="checkbox"><span>Evcil hayvan dostu</span></label>
+        </div>
+      </form>
+    </section>
+  </main>
 
   <main class="grid" id="app" hidden>
     <section class="panel" aria-label="Kayıtlar">
@@ -151,9 +262,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 const NOTIFY_URL = "https://stark-peacock-7721.bomontinews.deno.net";
 const API_TOKEN = "6bbe73b896c03cb94922a16a855989ff9c04d2be972935e10bddf47faca929ea";
 const CONTAINER = "iCloud.com.bomonti.rehberi";
-const VENUES = [{"id": "starbucks-bomonti", "name": "Starbucks (Bomonti Apartmanı Şb.)", "cat": "kafe"}, {"id": "montag-coffee-bomonti", "name": "Montag Coffee Roasters (Bomonti Şb.)", "cat": "kafe"}, {"id": "cargo-coffee-bomonti", "name": "Cargo Coffee Co.", "cat": "kafe"}, {"id": "kozmos-coffee", "name": "Kozmos Coffee-Pub", "cat": "kafe"}, {"id": "but-first-coffee", "name": "But First Coffee", "cat": "kafe"}, {"id": "moc-bomonti", "name": "Moc Bomonti", "cat": "kafe"}, {"id": "refectory-coffee-bakery", "name": "Refectory Coffee - Bakery", "cat": "kafe"}, {"id": "new-town-coffee", "name": "New Town Coffee", "cat": "kafe"}, {"id": "halisunasyon-coffee-art", "name": "Halisünasyon Coffee • Art", "cat": "kafe"}, {"id": "milano-bomonti", "name": "Milano Bomonti", "cat": "kafe"}, {"id": "bomi-coffee-bomonti", "name": "Bomi Coffee Bomonti", "cat": "kafe"}, {"id": "foca-bomonti", "name": "Foca Bomonti", "cat": "kafe"}, {"id": "hole-coffee-matcha", "name": "Hole Coffee & Matcha Co.", "cat": "kafe"}, {"id": "espressolab-bomonti", "name": "Espressolab Bomonti", "cat": "kafe"}, {"id": "beak-coffee-bomonti", "name": "Beak Coffee Roastery & Bakery", "cat": "kafe"}, {"id": "the-populist", "name": "The Populist", "cat": "restoran"}, {"id": "babylon-bomonti", "name": "Babylon Bomonti", "cat": "restoran"}, {"id": "blok-mekan", "name": "Blok Mekan", "cat": "restoran"}, {"id": "rovers-irish-pub", "name": "Rovers Irish Pub", "cat": "restoran"}, {"id": "turk-fatih-tutak", "name": "TURK Fatih Tutak", "cat": "restoran"}, {"id": "kaya-doner", "name": "Kaya Döner", "cat": "restoran"}, {"id": "sunny-smash-burger", "name": "Sunny Smash Burger", "cat": "restoran"}, {"id": "cross-fingers-bomonti", "name": "Cross Fingers", "cat": "restoran"}, {"id": "norr-eatery", "name": "Norr Eatery", "cat": "restoran"}, {"id": "biber-burger", "name": "Biber Burger", "cat": "restoran"}, {"id": "dominos-bomonti", "name": "Domino's Pizza (Bomonti Şb.)", "cat": "restoran"}, {"id": "little-caesars-bomonti", "name": "Little Caesars (Bomonti Şb.)", "cat": "restoran"}, {"id": "casa-cooklife", "name": "Casa Cooklife", "cat": "restoran"}, {"id": "kiva-bomonti", "name": "Kiva Bomonti", "cat": "restoran"}, {"id": "isola-bomonti", "name": "Isola Food + Cocktail Bar", "cat": "restoran"}, {"id": "batard-bomonti", "name": "Batard", "cat": "restoran"}, {"id": "wu-bomonti", "name": "Wu Bomonti", "cat": "restoran"}, {"id": "the-ordinary-bomonti", "name": "The Ordinary Bomonti", "cat": "restoran"}, {"id": "cloud-34", "name": "Cloud 34", "cat": "restoran"}, {"id": "seoul-kitchen-bomontiada", "name": "Seoul Kitchen", "cat": "restoran"}, {"id": "bart-bomonti", "name": "Bart", "cat": "restoran"}, {"id": "tiflisi-restoran", "name": "Tiflisi Restoran", "cat": "restoran"}, {"id": "gyuto-gida", "name": "Gyuto Gıda (Sushi & Chinese)", "cat": "restoran"}, {"id": "merletto-pizza", "name": "Merletto Pizza", "cat": "restoran"}, {"id": "plus-sandwich", "name": "Plus Sandwich", "cat": "restoran"}, {"id": "aterna-bomonti", "name": "Aterna Restaurant & Bar", "cat": "restoran"}, {"id": "anta-restaurant", "name": "ANTA Restaurant", "cat": "restoran"}, {"id": "resto-lordom-bomonti", "name": "Resto Lordom Bomonti", "cat": "restoran"}, {"id": "restohan-kebap-bomonti", "name": "Restohan Kebap Bomonti", "cat": "restoran"}, {"id": "hemdem-steak-house", "name": "Hemdem Steak House", "cat": "restoran"}, {"id": "kolcuoglu-bomonti", "name": "Kolcuoğlu Bomonti Ocakbaşı", "cat": "restoran"}, {"id": "souper-bomonti", "name": "Souper Bomonti", "cat": "restoran"}, {"id": "monochrome-bomontiada", "name": "Monochrome", "cat": "restoran"}, {"id": "the-globe-hilton-bomonti", "name": "The Globe Restaurant", "cat": "restoran"}, {"id": "bahar-pastanesi-bomonti", "name": "Bahar Pastanesi (Bomonti Şubesi)", "cat": "esnaf"}, {"id": "bircan-market", "name": "Bircan Market", "cat": "esnaf"}, {"id": "ferikoy-antika-pazari", "name": "Feriköy Antika Pazarı", "cat": "esnaf"}, {"id": "ferikoy-organik-pazari", "name": "Feriköy Organik Pazarı", "cat": "esnaf"}, {"id": "akat-pastanesi", "name": "Akat Pastanesi", "cat": "esnaf"}, {"id": "sutluce-kadayif", "name": "Sütlüce Kadayıf", "cat": "esnaf"}, {"id": "cagdas-borek", "name": "Çağdaş Börek", "cat": "esnaf"}, {"id": "marsel-delights", "name": "Marsel Delights", "cat": "esnaf"}, {"id": "rio-pastanesi", "name": "Rio Pastanesi", "cat": "esnaf"}, {"id": "gelateria-bonacci", "name": "Gelateria Bonacci", "cat": "esnaf"}, {"id": "mood-pilates", "name": "Mood Pilates", "cat": "esnaf"}, {"id": "vigor-pilates-bomonti", "name": "Vigor Pilates Bomonti", "cat": "esnaf"}, {"id": "griffin-bomonti", "name": "Griffin Bomonti", "cat": "esnaf"}, {"id": "yapi-kredi-bomontiada", "name": "Yapı Kredi bomontiada", "cat": "atolye"}, {"id": "ara-guler-muzesi", "name": "Ara Güler Müzesi", "cat": "atolye"}, {"id": "atolye-bomontiada", "name": "ATÖLYE", "cat": "atolye"}, {"id": "bomonti-art-studio", "name": "Bomonti Art Studio", "cat": "atolye"}, {"id": "hart-istanbul", "name": "Hart İstanbul", "cat": "atolye"}, {"id": "tiyatro-craft", "name": "Tiyatro Craft", "cat": "atolye"}, {"id": "bomonti-eczanesi", "name": "Bomonti Eczanesi", "cat": "eczane"}, {"id": "elysium-eczanesi", "name": "Elysium Eczanesi", "cat": "eczane"}, {"id": "sisli-merkez-eczanesi", "name": "Şişli Merkez Eczanesi", "cat": "eczane"}, {"id": "hulya-hatun-eczanesi", "name": "Hülya Hatun Eczanesi", "cat": "eczane"}, {"id": "nefes-eczanesi", "name": "Nefes Eczanesi", "cat": "eczane"}, {"id": "ferikoy-merkez-eczanesi", "name": "Feriköy Merkez Eczanesi", "cat": "eczane"}, {"id": "sisli-etfal-bomonti", "name": "Şişli Etfal Bomonti Ek Hizmet Binası", "cat": "hastane"}, {"id": "nisantasi-aile-sagligi-merkezi", "name": "Nişantaşı Aile Sağlığı Merkezi", "cat": "hastane"}, {"id": "green-line-veteriner", "name": "Green Line Veteriner Kliniği", "cat": "hastane"}, {"id": "hilton-istanbul-bomonti", "name": "Hilton Istanbul Bomonti Hotel & Conference Center", "cat": "otel"}, {"id": "mercure-istanbul-bomonti", "name": "Mercure Istanbul Bomonti", "cat": "otel"}, {"id": "gleam-bomonti-hotel", "name": "Gleam Bomonti Hotel", "cat": "otel"}, {"id": "la-wisteria-bomonti", "name": "La Wisteria Boutique Hotel Istanbul", "cat": "otel"}, {"id": "sparkle-hotel", "name": "Sparkle Hotel", "cat": "otel"}, {"id": "ramada-encore-sisli", "name": "Ramada Encore by Wyndham Istanbul Sisli", "cat": "otel"}, {"id": "7-bomonti-kuafor", "name": "7 Bomonti Kuaför", "cat": "kuafor"}, {"id": "hair-mess-bomonti", "name": "Hair Mess Bomonti", "cat": "kuafor"}, {"id": "duru-bomonti", "name": "Duru Bomonti", "cat": "kuafor"}, {"id": "bomonti-pet-kuaforu", "name": "Bomonti Pet Kuaförü", "cat": "kuafor"}, {"id": "jammins-vinyl-records", "name": "Jammin's Vinyl Records", "cat": "kitap"}, {"id": "gold-plak", "name": "Gold Plak", "cat": "kitap"}];
 const CAT_LABEL = {etkinlik:"Etkinlik",duyuru:"Duyuru",kampanya:"Kampanya",kayip:"Kayıp İlan",genel:"Genel"};
-const VENUE_NAME = Object.fromEntries(VENUES.map(v => [v.id, v.name]));
+// Mekan listesi mekan-paneli.js tarafından doldurulur (gömülü liste + CloudKit değişiklikleri).
+const VENUE_NAME = {};
 
 // Apple'ın görsel yükleme sunucusu github.io'dan gelen yüklemeleri kabul etmiyor;
 // CloudKit JS'in yükleme isteklerini bildirim sunucusu üzerinden aktarıyoruz.
@@ -171,19 +282,6 @@ const $ = id => document.getElementById(id);
 let db, records = [], current = null, filter = "etkinlik";
 
 function toast(msg){ const t=$("toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>t.hidden=true,3200); }
-
-// venue select, grouped
-(function fillVenues(){
-  const groups = {kafe:"Kafe",restoran:"Restoran / Lokanta",esnaf:"Esnaf",eczane:"Eczane",hastane:"Hastane",otel:"Otel",atolye:"Sanat / Atölye",kuafor:"Kuaför",kitap:"Kitap / Plak"};
-  const sel=$("venue");
-  for (const [cat,label] of Object.entries(groups)){
-    const og=document.createElement("optgroup"); og.label=label;
-    VENUES.filter(v=>v.cat===cat).sort((a,b)=>a.name.localeCompare(b.name,"tr")).forEach(v=>{
-      const o=document.createElement("option"); o.value=v.id; o.textContent=v.name; og.appendChild(o);
-    });
-    sel.appendChild(og);
-  }
-})();
 
 (function fillFilters(){
   const f=$("filters");
@@ -403,10 +501,21 @@ async function load(){
   render();
 }
 
+function showPage(page){
+  const v=page==="mekanlar";
+  $("app").hidden=v; $("venuesPage").hidden=!v; document.querySelector(".wrap").classList.toggle("wide",v);
+  $("tabPosts").setAttribute("aria-selected",String(!v)); $("tabVenues").setAttribute("aria-selected",String(v));
+  history.replaceState(null,"",v?"#mekanlar":location.pathname+location.search);
+  if(v) VenuePanel.show();
+}
+$("tabPosts").onclick=()=>showPage("kayitlar");
+$("tabVenues").onclick=()=>showPage("mekanlar");
+
 function gotUser(user){
-  $("gate").hidden=true; $("app").hidden=false;
+  $("gate").hidden=true; $("tabs").hidden=false; showPage(location.hash.slice(1));
   $("who").textContent = user && user.nameComponents ? `${user.nameComponents.givenName||""} ${user.nameComponents.familyName||""}`.trim() : "Giriş yapıldı";
   load().catch(err=>toast(explain(err)));
+  VenuePanel.start().then(render);
   resetForm();
   container.whenUserSignsOut().then(()=>{ location.reload(); });
 }
@@ -422,7 +531,10 @@ function boot(){
     else container.whenUserSignsIn().then(gotUser);
   }).catch(err=>{ $("configMsg").hidden=false; $("configMsg").textContent="Bağlantı kurulamadı: "+(err.reason||err.message||err); });
 }
-boot();
 </script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="mekanlar.js"></script>
+<script src="mekan-paneli.js"></script>
+<script>boot();</script>
 </body>
 </html>
